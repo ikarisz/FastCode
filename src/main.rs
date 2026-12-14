@@ -3,6 +3,7 @@
 mod api;
 mod cli;
 mod engine;
+mod graph;
 mod launcher;
 mod projects;
 mod splash;

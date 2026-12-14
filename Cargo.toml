@@ -1,9 +1,9 @@
 [package]
 name = "fastcode"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2024"
 license = "MIT"
-description = "FastCode — Rust-accelerated open-source Code-OSS IDE with native Dev Port Radar, Quick Project Switcher, Instant Runner, Local AI, and Safe Snapshots"
+description = "FastCode — Rust-accelerated Code-OSS IDE with Knowledge Graph, JSON Canvas Whiteboard, Dev Port Radar, Quick Switcher, Runner, Local AI, Community Registry & Safe Snapshots"
 repository = "https://github.com/ikarisz/FastCode"
 
 [[bin]]

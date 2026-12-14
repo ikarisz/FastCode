@@ -1,0 +1,92 @@
+[
+  {
+    "id": "rust-lang.rust-analyzer",
+    "name": "rust-analyzer",
+    "author": "The Rust Programming Language",
+    "description": "Official Rust language server with completion, diagnostics, inlay hints, and refactoring.",
+    "repo": "rust-lang/rust-analyzer",
+    "openVsxId": "rust-lang.rust-analyzer",
+    "tags": ["rust", "lsp", "language"]
+  },
+  {
+    "id": "tamasfe.even-better-toml",
+    "name": "Even Better TOML",
+    "author": "tamasfe",
+    "description": "Full-featured TOML language support with schema validation for Cargo.toml and pyproject.toml.",
+    "repo": "tamasfe/taplo",
+    "openVsxId": "tamasfe.even-better-toml",
+    "tags": ["toml", "rust", "config"]
+  },
+  {
+    "id": "usernamehw.errorlens",
+    "name": "Error Lens",
+    "author": "Alexander",
+    "description": "Highlights diagnostics inline directly beside your code for faster debugging.",
+    "repo": "usernamehw/vscode-error-lens",
+    "openVsxId": "usernamehw.errorlens",
+    "tags": ["diagnostics", "productivity"]
+  },
+  {
+    "id": "eamodio.gitlens",
+    "name": "Git Supercharged (Git Graph)",
+    "author": "mhutchie",
+    "description": "Interactive Git commit graph and branch visualizer inside the editor.",
+    "repo": "mhutchie/vscode-git-graph",
+    "openVsxId": "mhutchie.git-graph",
+    "tags": ["git", "graph"]
+  },
+  {
+    "id": "esbenp.prettier-vscode",
+    "name": "Prettier — Code Formatter",
+    "author": "Prettier",
+    "description": "Opinionated code formatter for JS, TS, CSS, HTML, JSON, and Markdown.",
+    "repo": "prettier/prettier-vscode",
+    "openVsxId": "esbenp.prettier-vscode",
+    "tags": ["formatter", "web"]
+  },
+  {
+    "id": "dbaeumer.vscode-eslint",
+    "name": "ESLint",
+    "author": "Dirk Baeumer",
+    "description": "Integrates ESLint JavaScript/TypeScript linting directly into FastCode.",
+    "repo": "microsoft/vscode-eslint",
+    "openVsxId": "dbaeumer.vscode-eslint",
+    "tags": ["linter", "javascript", "typescript"]
+  },
+  {
+    "id": "charliermarsh.ruff",
+    "name": "Ruff",
+    "author": "Astral",
+    "description": "Extremely fast Rust-based Python linter and code formatter.",
+    "repo": "astral-sh/ruff-vscode",
+    "openVsxId": "charliermarsh.ruff",
+    "tags": ["python", "rust", "linter"]
+  },
+  {
+    "id": "pkief.material-icon-theme",
+    "name": "Material Icon Theme",
+    "author": "Philipp Kief",
+    "description": "Crisp Material Design file and folder icons for every major language and framework.",
+    "repo": "material-extensions/vscode-material-icon-theme",
+    "openVsxId": "pkief.material-icon-theme",
+    "tags": ["icons", "ui"]
+  },
+  {
+    "id": "yzhang.markdown-all-in-one",
+    "name": "Markdown All in One",
+    "author": "Yu Zhang",
+    "description": "Keyboard shortcuts, TOC generator, and Markdown writing productivity tools.",
+    "repo": "yzhang-gh/vscode-markdown",
+    "openVsxId": "yzhang.markdown-all-in-one",
+    "tags": ["markdown", "notes"]
+  },
+  {
+    "id": "vadimcn.vscode-lldb",
+    "name": "CodeLLDB",
+    "author": "Vadim Chugunov",
+    "description": "Native debugger powered by LLDB for Rust, C, and C++.",
+    "repo": "vadimcn/codelldb",
+    "openVsxId": "vadimcn.vscode-lldb",
+    "tags": ["rust", "cpp", "debugger"]
+  }
+]

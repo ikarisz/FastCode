@@ -67,4 +67,7 @@ module.exports = {
   async openProject(folderPath) {
     return requestJson('POST', '/api/open', { path: folderPath });
   },
+  async getGraph(rootDir) {
+    return requestJson('GET', `/api/graph?root=${encodeURIComponent(rootDir)}`);
+  },
 };

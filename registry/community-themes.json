@@ -1,0 +1,56 @@
+[
+  {
+    "id": "catppuccin.catppuccin-vsc",
+    "name": "Catppuccin",
+    "author": "Catppuccin",
+    "description": "Soothing pastel dark and light themes (Mocha, Macchiato, Frappe, Latte).",
+    "repo": "catppuccin/vscode",
+    "openVsxId": "catppuccin.catppuccin-vsc",
+    "tags": ["dark", "light", "pastel"]
+  },
+  {
+    "id": "enkia.tokyo-night",
+    "name": "Tokyo Night",
+    "author": "enkia",
+    "description": "Clean dark theme inspired by Tokyo city lights at night.",
+    "repo": "enkia/tokyo-night-vscode-theme",
+    "openVsxId": "enkia.tokyo-night",
+    "tags": ["dark", "minimal"]
+  },
+  {
+    "id": "zhuangtongfa.material-theme",
+    "name": "One Dark Pro",
+    "author": "binaryify",
+    "description": "Atom's iconic One Dark color scheme tuned for Code-OSS.",
+    "repo": "Binaryify/OneDark-Pro",
+    "openVsxId": "zhuangtongfa.material-theme",
+    "tags": ["dark", "classic"]
+  },
+  {
+    "id": "sainnhe.gruvbox-material",
+    "name": "Gruvbox Material",
+    "author": "Sainnhe Park",
+    "description": "Warm retro groove dark & light theme with soft orange/amber contrast.",
+    "repo": "sainnhe/gruvbox-material-vscode",
+    "openVsxId": "sainnhe.gruvbox-material",
+    "tags": ["dark", "warm", "orange"]
+  },
+  {
+    "id": "dracula-theme.theme-dracula",
+    "name": "Dracula Official",
+    "author": "Dracula Theme",
+    "description": "High-contrast dark theme loved by developers across platforms.",
+    "repo": "dracula/visual-studio-code",
+    "openVsxId": "dracula-theme.theme-dracula",
+    "tags": ["dark", "high-contrast"]
+  },
+  {
+    "id": "mvllow.rose-pine",
+    "name": "Rose Pine",
+    "author": "Rose Pine",
+    "description": "All natural pine, faux fur, and soho vibes for distraction-free coding.",
+    "repo": "rose-pine/vscode",
+    "openVsxId": "mvllow.rose-pine",
+    "tags": ["dark", "light", "minimal"]
+  }
+]

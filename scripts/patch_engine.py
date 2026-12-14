@@ -500,7 +500,10 @@ def install_powerpack_extension() -> None:
     if dst.exists():
         shutil.rmtree(dst)
     shutil.copytree(src, dst)
-    print("[OK] Installed built-in fastcode-powerpack extension (6 superpowers)")
+    reg_src = ROOT / "registry"
+    if reg_src.exists():
+        shutil.copytree(reg_src, dst / "registry")
+    print("[OK] Installed built-in fastcode-powerpack extension + offline registry snapshot")
 
 
 def main() -> None:

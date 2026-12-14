@@ -7,6 +7,10 @@ const { registerProjectCommands } = require('./projectCommands');
 const { registerScratchpadAndRunner } = require('./scratchpadRunner');
 const { registerSafeSnapshots } = require('./snapshots');
 const { registerLocalAi } = require('./localAi');
+const { registerKnowledgeGraph } = require('./knowledgeGraph');
+const { registerCanvasEditor } = require('./canvasEditor');
+const { registerCommunityRegistry } = require('./communityRegistry');
+const { registerDailyJournalAndVault } = require('./dailyJournal');
 
 function registerQuickProjectSwitcher(context) {
   context.subscriptions.push(
@@ -50,6 +54,10 @@ function activate(context) {
   registerSafeSnapshots(context);
   registerLocalAi(context);
   registerQuickProjectSwitcher(context);
+  registerKnowledgeGraph(context);
+  registerCanvasEditor(context);
+  registerCommunityRegistry(context);
+  registerDailyJournalAndVault(context);
 }
 
 function deactivate() {}

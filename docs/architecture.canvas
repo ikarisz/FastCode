@@ -1,0 +1,106 @@
+{
+  "nodes": [
+    {
+      "id": "n-shell",
+      "type": "file",
+      "file": "src/main.rs",
+      "x": 40,
+      "y": 60,
+      "width": 260,
+      "height": 110,
+      "color": "2"
+    },
+    {
+      "id": "n-api",
+      "type": "file",
+      "file": "src/api.rs",
+      "x": 380,
+      "y": 40,
+      "width": 250,
+      "height": 100,
+      "color": "2"
+    },
+    {
+      "id": "n-graph",
+      "type": "file",
+      "file": "src/graph.rs",
+      "x": 700,
+      "y": 40,
+      "width": 250,
+      "height": 100,
+      "color": "3"
+    },
+    {
+      "id": "n-engine",
+      "type": "file",
+      "file": "src/engine.rs",
+      "x": 380,
+      "y": 210,
+      "width": 250,
+      "height": 100,
+      "color": "5"
+    },
+    {
+      "id": "n-powerpack",
+      "type": "file",
+      "file": "extensions/fastcode-powerpack/src/extension.js",
+      "x": 700,
+      "y": 210,
+      "width": 270,
+      "height": 110,
+      "color": "4"
+    },
+    {
+      "id": "n-note",
+      "type": "text",
+      "text": "# FastCode v2.1 Architecture\n\n- **Rust Shell** (`fastcode.exe`, <1 MB) owns WebView2 + Win32 Job Object + Global Hotkey (`Alt+Shift+Space`).\n- **Native Loopback API** serves Port Radar, Telemetry, Project Scanner & Knowledge Graph.\n- **JSON Canvas 1.0** (`docs/architecture.canvas`) opens in both FastCode & Obsidian.",
+      "x": 40,
+      "y": 220,
+      "width": 290,
+      "height": 210,
+      "color": "2"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "n-shell",
+      "fromSide": "right",
+      "toNode": "n-api",
+      "toSide": "left",
+      "label": "127.0.0.1 API"
+    },
+    {
+      "id": "e2",
+      "fromNode": "n-shell",
+      "fromSide": "right",
+      "toNode": "n-engine",
+      "toSide": "left",
+      "label": "Job Object"
+    },
+    {
+      "id": "e3",
+      "fromNode": "n-api",
+      "fromSide": "right",
+      "toNode": "n-graph",
+      "toSide": "left",
+      "label": "/api/graph"
+    },
+    {
+      "id": "e4",
+      "fromNode": "n-engine",
+      "fromSide": "right",
+      "toNode": "n-powerpack",
+      "toSide": "left",
+      "label": "Extension Host"
+    },
+    {
+      "id": "e5",
+      "fromNode": "n-powerpack",
+      "fromSide": "top",
+      "toNode": "n-api",
+      "toSide": "bottom",
+      "label": "X-FastCode-Token"
+    }
+  ]
+}

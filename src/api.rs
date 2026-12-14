@@ -5,6 +5,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use crate::graph::build_workspace_graph;
 use crate::projects::scan_projects;
 use crate::sysinfo::{kill_process_by_pid, list_listening_ports, query_system_metrics};
 use crate::win32::crypto_random_hex;
@@ -188,6 +189,20 @@ fn handle_client(mut stream: TcpStream, ctx: ApiContext) {
                 200,
                 &json!({"projects": projects}).to_string(),
             );
+        }
+        ("GET", "/api/graph") => {
+            let root = extract_query_param(query, "root").unwrap_or_default();
+            let root_path = PathBuf::from(&root);
+            if root.is_empty() || !root_path.is_dir() {
+                write_json(
+                    stream,
+                    400,
+                    &json!({"error": "Missing or invalid ?root=<dir> parameter"}).to_string(),
+                );
+            } else {
+                let g = build_workspace_graph(&root_path);
+                write_json(stream, 200, &serde_json::to_string(&g).unwrap_or_default());
+            }
         }
         ("POST", "/api/open") => match serde_json::from_slice::<OpenFolderReq>(&body) {
             Ok(req) => {

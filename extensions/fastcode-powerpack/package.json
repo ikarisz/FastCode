@@ -1,8 +1,8 @@
 {
   "name": "fastcode-powerpack",
   "displayName": "FastCode Toolkit",
-  "description": "Native Rust-accelerated developer superpowers: Dev Port Radar, Live CPU/RAM HUD, Instant Scratchpad & Multi-Lang Runner, Auto Project Command Bar, Quick Project Switcher, Local AI (Ollama/BYOK), and 1-Click Safe Git Snapshots.",
-  "version": "2.0.0",
+  "description": "Native Rust-accelerated IDE superpowers: Dev Port Radar, Live CPU/RAM HUD, Scratchpad & Runner, Auto Command Bar, Quick Project Switcher, Local AI, Safe Snapshots, Knowledge Graph & Wiki-Links, JSON Canvas Whiteboard, Community Registry, and Daily Dev Journal.",
+  "version": "2.1.0",
   "publisher": "fastcode",
   "license": "MIT",
   "engines": {
@@ -22,10 +22,23 @@
   ],
   "activationEvents": [
     "*",
-    "onStartupFinished"
+    "onStartupFinished",
+    "onCustomEditor:fastcode.jsonCanvas"
   ],
   "main": "./src/extension.js",
   "contributes": {
+    "customEditors": [
+      {
+        "viewType": "fastcode.jsonCanvas",
+        "displayName": "FastCode Architecture Canvas",
+        "selector": [
+          {
+            "filenamePattern": "*.canvas"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
     "viewsContainers": {
       "activitybar": [
         {
@@ -46,12 +59,20 @@
           "name": "Project Commands"
         },
         {
+          "id": "fastcode.backlinks",
+          "name": "Knowledge Backlinks"
+        },
+        {
           "id": "fastcode.snapshots",
           "name": "Safe Snapshots"
         },
         {
           "id": "fastcode.scratchpads",
           "name": "Scratchpads"
+        },
+        {
+          "id": "fastcode.communityRegistry",
+          "name": "Community Registry"
         },
         {
           "id": "fastcode.localAi",
@@ -163,6 +184,58 @@
       {
         "command": "fastcode.aiConfigure",
         "title": "FastCode AI: Configure Local Endpoint / BYOK"
+      },
+      {
+        "command": "fastcode.openKnowledgeGraph",
+        "title": "FastCode: Open Knowledge Graph",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "fastcode.refreshGraph",
+        "title": "FastCode: Rescan Knowledge Graph",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "fastcode.openFileAtLine",
+        "title": "FastCode: Open Linked File"
+      },
+      {
+        "command": "fastcode.newCanvas",
+        "title": "FastCode: New Architecture Canvas (.canvas)",
+        "icon": "$(layout)"
+      },
+      {
+        "command": "fastcode.openAsCanvas",
+        "title": "FastCode: Open in Architecture Canvas Whiteboard",
+        "icon": "$(layout)"
+      },
+      {
+        "command": "fastcode.browseRegistry",
+        "title": "FastCode: Browse GitHub Community Registry",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "fastcode.refreshRegistry",
+        "title": "FastCode: Refresh Community Registry",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "fastcode.installRegistryEntry",
+        "title": "FastCode: Install Registry Item",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "fastcode.openDailyJournal",
+        "title": "FastCode: Open Today's Dev Journal",
+        "icon": "$(calendar)"
+      },
+      {
+        "command": "fastcode.refreshJournalGit",
+        "title": "FastCode: Refresh Journal Git Summary"
+      },
+      {
+        "command": "fastcode.openObsidianVault",
+        "title": "FastCode: Open Obsidian Vault"
       }
     ],
     "keybindings": [
@@ -191,6 +264,18 @@
         "command": "fastcode.aiInlineEdit",
         "key": "ctrl+alt+i",
         "when": "editorHasSelection"
+      },
+      {
+        "command": "fastcode.openKnowledgeGraph",
+        "key": "ctrl+alt+g"
+      },
+      {
+        "command": "fastcode.newCanvas",
+        "key": "ctrl+alt+c"
+      },
+      {
+        "command": "fastcode.openDailyJournal",
+        "key": "ctrl+alt+j"
       }
     ],
     "menus": {
@@ -204,6 +289,26 @@
           "command": "fastcode.refreshCommands",
           "when": "view == fastcode.commands",
           "group": "navigation"
+        },
+        {
+          "command": "fastcode.openKnowledgeGraph",
+          "when": "view == fastcode.backlinks",
+          "group": "navigation@1"
+        },
+        {
+          "command": "fastcode.newCanvas",
+          "when": "view == fastcode.backlinks",
+          "group": "navigation@2"
+        },
+        {
+          "command": "fastcode.openDailyJournal",
+          "when": "view == fastcode.backlinks",
+          "group": "navigation@3"
+        },
+        {
+          "command": "fastcode.refreshGraph",
+          "when": "view == fastcode.backlinks",
+          "group": "navigation@4"
         },
         {
           "command": "fastcode.createSnapshot",
@@ -223,6 +328,16 @@
         {
           "command": "fastcode.runActive",
           "when": "view == fastcode.scratchpads",
+          "group": "navigation@2"
+        },
+        {
+          "command": "fastcode.browseRegistry",
+          "when": "view == fastcode.communityRegistry",
+          "group": "navigation@1"
+        },
+        {
+          "command": "fastcode.refreshRegistry",
+          "when": "view == fastcode.communityRegistry",
           "group": "navigation@2"
         }
       ],
@@ -266,12 +381,27 @@
           "command": "fastcode.deleteScratchpad",
           "when": "view == fastcode.scratchpads && viewItem == scratchItem",
           "group": "inline@1"
+        },
+        {
+          "command": "fastcode.installRegistryEntry",
+          "when": "view == fastcode.communityRegistry && viewItem == registryItem",
+          "group": "inline@1"
         }
       ],
       "editor/title": [
         {
           "command": "fastcode.runActive",
           "when": "resourceLangId =~ /^(rust|python|javascript|typescript|powershell|bat|go)$/",
+          "group": "navigation@1"
+        },
+        {
+          "command": "fastcode.openKnowledgeGraph",
+          "when": "resourceLangId == markdown",
+          "group": "navigation@2"
+        },
+        {
+          "command": "fastcode.openAsCanvas",
+          "when": "resourceExtname == .canvas",
           "group": "navigation@1"
         }
       ],
@@ -307,7 +437,7 @@
         "fastcode.ai.baseUrl": {
           "type": "string",
           "default": "",
-          "description": "Custom Ollama or OpenAI-compatible base URL (e.g. http://127.0.0.1:11434 or https://api.openai.com/v1)."
+          "description": "Custom Ollama or OpenAI-compatible base URL."
         },
         "fastcode.ai.model": {
           "type": "string",
@@ -317,7 +447,12 @@
         "fastcode.ai.apiKey": {
           "type": "string",
           "default": "",
-          "description": "Optional API key for BYOK OpenAI-compatible endpoints (not required for Ollama or LM Studio)."
+          "description": "Optional API key for BYOK OpenAI-compatible endpoints."
+        },
+        "fastcode.registry.baseUrl": {
+          "type": "string",
+          "default": "https://raw.githubusercontent.com/ikarisz/FastCode/main/registry",
+          "description": "GitHub raw base URL for zero-server community-plugins.json and community-themes.json."
         }
       }
     }
