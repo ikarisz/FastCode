@@ -10,9 +10,12 @@ use crate::projects::scan_projects;
 use crate::sysinfo::{kill_process_by_pid, list_listening_ports, query_system_metrics};
 use crate::win32::crypto_random_hex;
 
+const PREFERRED_API_PORT: u16 = 45820;
+
 #[derive(Clone)]
 pub struct ApiContext {
     pub token: String,
+    pub engine_dir: PathBuf,
     pub protected_ports: Arc<Mutex<Vec<u16>>>,
     pub protected_pids: Arc<Mutex<Vec<u32>>>,
     pub on_open_folder: Arc<dyn Fn(PathBuf) + Send + Sync>,
@@ -25,8 +28,12 @@ pub struct NativeApiServer {
 }
 
 impl NativeApiServer {
-    pub fn start(on_open_folder: Arc<dyn Fn(PathBuf) + Send + Sync>) -> Result<Self, String> {
-        let listener = TcpListener::bind("127.0.0.1:0")
+    pub fn start(
+        engine_dir: PathBuf,
+        on_open_folder: Arc<dyn Fn(PathBuf) + Send + Sync>,
+    ) -> Result<Self, String> {
+        let listener = TcpListener::bind(("127.0.0.1", PREFERRED_API_PORT))
+            .or_else(|_| TcpListener::bind("127.0.0.1:0"))
             .map_err(|e| format!("Failed binding FastCode native API: {e}"))?;
         let port = listener
             .local_addr()
@@ -39,6 +46,7 @@ impl NativeApiServer {
 
         let ctx = ApiContext {
             token: token.clone(),
+            engine_dir,
             protected_ports,
             protected_pids,
             on_open_folder,
@@ -130,14 +138,20 @@ fn handle_client(mut stream: TcpStream, ctx: ApiContext) {
         return;
     }
 
+    let (path, query) = raw_target
+        .split_once('?')
+        .unwrap_or((raw_target, ""));
+
+    // Serve static Code-OSS WebView pre-bootstrap files locally over *.localhost (zero external CDN)
+    if method == "GET" && path.starts_with("/webview-pre/") {
+        serve_webview_pre(stream, &ctx.engine_dir, &path["/webview-pre/".len()..]);
+        return;
+    }
+
     if req_token != ctx.token {
         write_json(stream, 401, &json!({"error": "unauthorized"}).to_string());
         return;
     }
-
-    let (path, query) = raw_target
-        .split_once('?')
-        .unwrap_or((raw_target, ""));
 
     match (method, path) {
         ("GET", "/api/health") => {
@@ -261,6 +275,43 @@ fn percent_decode(s: &str) -> String {
         i += 1;
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+fn serve_webview_pre(stream: &mut TcpStream, engine_dir: &std::path::Path, rel_name: &str) {
+    let clean = rel_name.trim_start_matches('/');
+    let (file_name, content_type) = match clean {
+        "" | "index.html" => ("index.html", "text/html; charset=utf-8"),
+        "fake.html" => ("fake.html", "text/html; charset=utf-8"),
+        "service-worker.js" => ("service-worker.js", "application/javascript; charset=utf-8"),
+        _ => {
+            write_json(stream, 404, &json!({"error": "unknown webview asset"}).to_string());
+            return;
+        }
+    };
+
+    let full = engine_dir
+        .join("out")
+        .join("vs")
+        .join("workbench")
+        .join("contrib")
+        .join("webview")
+        .join("browser")
+        .join("pre")
+        .join(file_name);
+
+    match std::fs::read(&full) {
+        Ok(bytes) => {
+            let header = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nService-Worker-Allowed: /\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n",
+                bytes.len()
+            );
+            let _ = stream.write_all(header.as_bytes());
+            let _ = stream.write_all(&bytes);
+        }
+        Err(_) => {
+            write_json(stream, 404, &json!({"error": "webview asset missing"}).to_string());
+        }
+    }
 }
 
 fn write_json(stream: &mut TcpStream, status: u16, body: &str) {

@@ -280,6 +280,7 @@ def patch_product_json() -> None:
         "linuxDesktopName": "dev.fastcode.IDE",
         "linuxIconName": "fastcode",
         "urlProtocol": "fastcode",
+        "webviewContentExternalBaseUrlTemplate": "http://127.0.0.1:45820/webview-pre/",
         "extensionsGallery": {
             "serviceUrl": "https://open-vsx.org/vscode/gallery",
             "itemUrl": "https://open-vsx.org/vscode/item",
@@ -409,6 +410,14 @@ def patch_workbench_files() -> None:
     for old_hex, new_hex in frame0_blue_to_rust:
         js_text = js_text.replace(old_hex, new_hex)
 
+    # Route all extension WebViews to FastCode's local Rust 127.0.0.1:45820 static server
+    # (cross-origin port isolation from :45819, zero DNS/proxy issues, 100% offline Secure Context).
+    import base64
+    import hashlib
+    import re
+    cdn_re = re.compile(r'https?://(?:\{\{uuid\}\}\.(?:vscode-cdn\.net|localhost:\d+)|127\.0\.0\.1:\d+)/(?:[^"\']+/out/vs/workbench/contrib/webview/browser/pre/|webview-pre/)')
+    js_text = cdn_re.sub('http://127.0.0.1:45820/webview-pre/', js_text)
+
     # Default local workspace trust to disabled (scope: APPLICATION) so local folders open
     # immediately with Git, Debugger, Tasks, and JSON Canvas active (users can re-enable in Settings).
     old_trust = '[XSt]:{type:"boolean",default:!0,'
@@ -417,6 +426,49 @@ def patch_workbench_files() -> None:
         js_text = js_text.replace(old_trust, new_trust, 1)
 
     wb_js.write_text(js_text, encoding="utf-8")
+
+    # Also update fallback webview endpoint & CSP inside server-main.js so local 127.0.0.1:45820 webview iframes load cleanly
+    srv_js = ENGINE / "out" / "server-main.js"
+    if srv_js.exists():
+        srv_text = srv_js.read_text("utf-8")
+        srv_text = cdn_re.sub('http://127.0.0.1:45820/webview-pre/', srv_text)
+        srv_text = srv_text.replace(
+            '"child-src \'self\';"',
+            '"child-src \'self\' http://127.0.0.1:* http://localhost:*;"',
+        )
+        srv_text = srv_text.replace(
+            '"frame-src \'self\' https://*.vscode-cdn.net data:;"',
+            '"frame-src \'self\' http://127.0.0.1:* http://localhost:* https://*.vscode-cdn.net data:;"',
+        )
+        srv_text = srv_text.replace(
+            '"connect-src \'self\' ws: wss: https:;"',
+            '"connect-src \'self\' http://127.0.0.1:* http://localhost:* ws: wss: https:;"',
+        )
+        srv_js.write_text(srv_text, encoding="utf-8")
+
+    # Patch local webview pre/index.html to permit loopback 127.0.0.1 parentOrigin <-> 127.0.0.1:45820
+    # and recompute its exact CSP sha256 script hash so inline bootstrap executes cleanly.
+    wv_index = ENGINE / "out" / "vs" / "workbench" / "contrib" / "webview" / "browser" / "pre" / "index.html"
+    if wv_index.exists():
+        raw_bytes = wv_index.read_bytes()
+        idx_text = raw_bytes.decode("utf-8")
+        old_chk = "if (hostname === parentOriginHash || hostname.startsWith(parentOriginHash + '.')) {"
+        new_chk = (
+            "if (hostname === parentOriginHash || hostname.startsWith(parentOriginHash + '.') "
+            "|| ((hostname === '127.0.0.1' || hostname === 'localhost') && parentOrigin "
+            "&& (parentOrigin.startsWith('http://127.0.0.1:') || parentOrigin.startsWith('http://localhost:')))) {"
+        )
+        if old_chk in idx_text:
+            idx_text = idx_text.replace(old_chk, new_chk, 1)
+        m_script = re.search(r'<script async type="module">([\s\S]*?)</script>', idx_text)
+        if not m_script:
+            raise RuntimeError("Could not locate inline module script in webview pre/index.html")
+        # Browser computes CSP hash over script content with LF-normalized line endings
+        script_norm = m_script.group(1).replace("\r\n", "\n")
+        new_sha = base64.b64encode(hashlib.sha256(script_norm.encode("utf-8")).digest()).decode("ascii")
+        idx_text = re.sub(r"script-src 'sha256-[^']+'", f"script-src 'sha256-{new_sha}'", idx_text, count=1)
+        wv_index.write_bytes(idx_text.replace("\r\n", "\n").encode("utf-8"))
+        print(f"[OK] Patched webview pre/index.html for loopback 127.0.0.1 (CSP sha256-{new_sha[:12]}...)")
     print("[OK] Patched workbench.js default themes + Frame-0 color registry -> Rust Orange (zero blue flash)")
 
     # Clean leftover VSCodium UI text in NLS message bundles

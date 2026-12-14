@@ -53,6 +53,10 @@ Accessible from the **FastCode Toolkit** Activity Bar sidebar, Status Bar HUD, a
 | **Zero-Server GitHub Community Registry** | Sidebar / `Browse Registry` | Pulls curated [`registry/community-plugins.json`](registry/community-plugins.json) and [`registry/community-themes.json`](registry/community-themes.json) directly from GitHub (inspired by `obsidian-releases`), installing `.vsix` assets from GitHub Releases or Open VSX without any central server or login. |
 | **Daily Dev Journal & Obsidian Vault Mode** | `Ctrl+Alt+J` / `Open Vault` | Opens/creates `notes/YYYY-MM-DD.md` pre-populated with today's Git commits, active branch, changed files (`[[wiki-links]]`), and FastCode Safe Snapshots—or opens any existing `.obsidian/` Vault directly in FastCode. |
 
+<p align="center">
+  <img src="docs/screenshot-canvas.png" alt="FastCode Built-in JSON Canvas 1.0 Interactive Architecture Whiteboard" width="960" />
+</p>
+
 ---
 
 ## Benchmarks: FastCode vs. Microsoft VS Code

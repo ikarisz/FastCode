@@ -56,6 +56,20 @@ struct LauncherMessage {
     path: Option<String>,
 }
 
+fn is_loopback_url(url: &str) -> bool {
+    if url.starts_with("http://127.0.0.1:") || url.starts_with("http://localhost:") {
+        return true;
+    }
+    if let Some(rest) = url.strip_prefix("http://") {
+        let host_port = rest.split('/').next().unwrap_or("");
+        let host = host_port.split(':').next().unwrap_or("");
+        if host == "localhost" || host.ends_with(".localhost") || host == "127.0.0.1" {
+            return true;
+        }
+    }
+    false
+}
+
 fn load_embedded_icon() -> Option<Icon> {
     let rgba = include_bytes!("../assets/fastcode-32.rgba").to_vec();
     Icon::from_rgba(rgba, 32, 32).ok()
@@ -118,8 +132,7 @@ fn create_window_with_webview(
             if url.starts_with("about:")
                 || url.starts_with("data:")
                 || url.starts_with("blob:")
-                || url.starts_with("http://127.0.0.1:")
-                || url.starts_with("http://localhost:")
+                || is_loopback_url(&url)
             {
                 return true;
             }
@@ -218,7 +231,7 @@ fn run_smoke_test(engine_dir: Option<PathBuf>, user_data_dir: Option<PathBuf>) -
         }
     };
 
-    let api_server = match NativeApiServer::start(Arc::new(|_| {})) {
+    let api_server = match NativeApiServer::start(paths.engine_dir.clone(), Arc::new(|_| {})) {
         Ok(s) => s,
         Err(err) => {
             eprintln!("SMOKE_FAIL: {err}");
@@ -311,9 +324,12 @@ fn run_gui(opts: LaunchOptions) -> Result<(), String> {
     let proxy = event_loop.create_proxy();
 
     let api_open_proxy = proxy.clone();
-    let api_server = Arc::new(NativeApiServer::start(Arc::new(move |folder| {
-        let _ = api_open_proxy.send_event(UserEvent::OpenFolderPath(folder));
-    }))?);
+    let api_server = Arc::new(NativeApiServer::start(
+        paths.engine_dir.clone(),
+        Arc::new(move |folder| {
+            let _ = api_open_proxy.send_event(UserEvent::OpenFolderPath(folder));
+        }),
+    )?);
 
     if primary_guard.is_some() {
         let ipc_proxy = proxy.clone();

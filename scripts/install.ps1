@@ -183,3 +183,4 @@ Start-Process -FilePath "ie4uinit.exe" -ArgumentList "-show" -NoNewWindow -Error
 
 Write-Host "`nFastCode installed successfully!" -ForegroundColor Green
 Write-Host "Launch via Start Menu, Desktop shortcut, Explorer right-click, or: fastcode <folder>"
+exit 0
