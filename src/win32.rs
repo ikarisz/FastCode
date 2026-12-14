@@ -26,8 +26,13 @@ use windows_sys::Win32::System::Pipes::{
 use windows_sys::Win32::System::Threading::{
     CreateMutexW, OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE,
 };
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+    MOD_ALT, MOD_NOREPEAT, MOD_SHIFT, RegisterHotKey, UnregisterHotKey, VK_SPACE,
+};
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
-use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW, SW_SHOWNORMAL};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetMessageW, MB_ICONERROR, MB_OK, MSG, MessageBoxW, SW_SHOWNORMAL, WM_HOTKEY,
+};
 
 const IPC_PIPE_NAME: &str = r"\\.\pipe\fastcode-ide-ipc-v1";
 const INSTANCE_MUTEX_NAME: &str = r"Local\FastCode_PrimaryInstance_v1";
@@ -233,6 +238,36 @@ impl Drop for PrimaryInstanceMutex {
 pub struct IpcOpenRequest {
     pub targets: Vec<PathBuf>,
     pub new_window: bool,
+    #[serde(default)]
+    pub toggle_launcher: bool,
+}
+
+/// Register Windows global hotkey `Alt+Shift+Space` on a dedicated message thread.
+pub fn spawn_global_hotkey_listener<F>(on_trigger: F)
+where
+    F: Fn() + Send + 'static,
+{
+    std::thread::spawn(move || {
+        const HOTKEY_ID: i32 = 0xFC01;
+        unsafe {
+            let ok = RegisterHotKey(
+                std::ptr::null_mut(),
+                HOTKEY_ID,
+                MOD_ALT | MOD_SHIFT | MOD_NOREPEAT,
+                VK_SPACE as u32,
+            );
+            if ok == 0 {
+                return;
+            }
+            let mut msg: MSG = std::mem::zeroed();
+            while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
+                if msg.message == WM_HOTKEY && msg.wParam as i32 == HOTKEY_ID {
+                    on_trigger();
+                }
+            }
+            let _ = UnregisterHotKey(std::ptr::null_mut(), HOTKEY_ID);
+        }
+    });
 }
 
 /// Attempt to forward open-window args to an already-running primary FastCode instance.

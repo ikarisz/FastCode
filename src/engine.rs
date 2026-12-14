@@ -176,7 +176,11 @@ impl std::fmt::Debug for EngineHandle {
 }
 
 impl EngineHandle {
-    pub fn start(paths: &FastCodePaths) -> Result<Self, String> {
+    pub fn start(
+        paths: &FastCodePaths,
+        api_url: Option<&str>,
+        api_token: Option<&str>,
+    ) -> Result<Self, String> {
         ensure_default_settings(paths)?;
 
         let listener = TcpListener::bind("127.0.0.1:0")
@@ -214,6 +218,13 @@ impl EngineHandle {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .creation_flags(CREATE_NO_WINDOW);
+
+        if let Some(url) = api_url {
+            cmd.env("FASTCODE_API_URL", url);
+        }
+        if let Some(tok) = api_token {
+            cmd.env("FASTCODE_API_TOKEN", tok);
+        }
 
         let mut child = cmd
             .spawn()

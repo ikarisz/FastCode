@@ -51,6 +51,12 @@ if ($LASTEXITCODE -ge 8) {
     throw "robocopy failed syncing engine (exit code $LASTEXITCODE)"
 }
 
+# Invalidate stale built-in extension cache so newly bundled extensions activate immediately
+$BuiltinCacheDir = Join-Path $env:LOCALAPPDATA "FastCode\data\user-data\CachedProfilesData"
+if (Test-Path $BuiltinCacheDir) {
+    Get-ChildItem -Path $BuiltinCacheDir -Recurse -Filter "extensions.builtin*.cache" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+}
+
 # 3. Create CLI wrapper `bin\fastcode.cmd`
 $BinDir = Join-Path $InstallDir "bin"
 $CliWrapper = @"

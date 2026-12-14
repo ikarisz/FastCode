@@ -492,10 +492,22 @@ def patch_icons_and_media() -> None:
     print("[OK] Replaced all icons, manifest, letterpress SVGs, and server CLI alias")
 
 
+def install_powerpack_extension() -> None:
+    src = ROOT / "extensions" / "fastcode-powerpack"
+    dst = ENGINE / "extensions" / "fastcode-powerpack"
+    if not src.exists():
+        raise FileNotFoundError(f"fastcode-powerpack source missing at {src}")
+    if dst.exists():
+        shutil.rmtree(dst)
+    shutil.copytree(src, dst)
+    print("[OK] Installed built-in fastcode-powerpack extension (6 superpowers)")
+
+
 def main() -> None:
     if not (ENGINE / "product.json").exists():
         raise FileNotFoundError(f"Engine not extracted at {ENGINE}")
     install_rust_theme_extension()
+    install_powerpack_extension()
     patch_product_json()
     patch_workbench_files()
     patch_icons_and_media()

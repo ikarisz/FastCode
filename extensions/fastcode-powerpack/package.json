@@ -1,0 +1,325 @@
+{
+  "name": "fastcode-powerpack",
+  "displayName": "FastCode Toolkit",
+  "description": "Native Rust-accelerated developer superpowers: Dev Port Radar, Live CPU/RAM HUD, Instant Scratchpad & Multi-Lang Runner, Auto Project Command Bar, Quick Project Switcher, Local AI (Ollama/BYOK), and 1-Click Safe Git Snapshots.",
+  "version": "2.0.0",
+  "publisher": "fastcode",
+  "license": "MIT",
+  "engines": {
+    "vscode": "*"
+  },
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "virtualWorkspaces": true,
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "*",
+    "onStartupFinished"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "fastcode-toolkit",
+          "title": "FastCode Toolkit",
+          "icon": "media/fastcode-sidebar.svg"
+        }
+      ]
+    },
+    "views": {
+      "fastcode-toolkit": [
+        {
+          "id": "fastcode.portRadar",
+          "name": "Dev Port Radar"
+        },
+        {
+          "id": "fastcode.commands",
+          "name": "Project Commands"
+        },
+        {
+          "id": "fastcode.snapshots",
+          "name": "Safe Snapshots"
+        },
+        {
+          "id": "fastcode.scratchpads",
+          "name": "Scratchpads"
+        },
+        {
+          "id": "fastcode.localAi",
+          "type": "webview",
+          "name": "Local AI (No Login)"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "fastcode.refreshPorts",
+        "title": "FastCode: Refresh Dev Ports",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "fastcode.openPort",
+        "title": "FastCode: Open Port in Browser",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "fastcode.copyPortUrl",
+        "title": "FastCode: Copy Port URL",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "fastcode.killPort",
+        "title": "FastCode: Kill Process on Port",
+        "icon": "$(close)"
+      },
+      {
+        "command": "fastcode.killPortPrompt",
+        "title": "FastCode: Kill Dev Port..."
+      },
+      {
+        "command": "fastcode.showMetricsDetail",
+        "title": "FastCode: System Performance HUD Details"
+      },
+      {
+        "command": "fastcode.refreshCommands",
+        "title": "FastCode: Refresh Project Commands",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "fastcode.runCommandItem",
+        "title": "FastCode: Run Project Command",
+        "icon": "$(play)"
+      },
+      {
+        "command": "fastcode.runProjectCommand",
+        "title": "FastCode: Run Project Command..."
+      },
+      {
+        "command": "fastcode.newScratchpad",
+        "title": "FastCode: New Scratchpad",
+        "icon": "$(add)"
+      },
+      {
+        "command": "fastcode.runActive",
+        "title": "FastCode: Run Active File / Scratchpad",
+        "icon": "$(play)"
+      },
+      {
+        "command": "fastcode.stopRunner",
+        "title": "FastCode: Stop Running Script",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "fastcode.openScratchpad",
+        "title": "FastCode: Open Scratchpad"
+      },
+      {
+        "command": "fastcode.deleteScratchpad",
+        "title": "FastCode: Delete Scratchpad",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "fastcode.createSnapshot",
+        "title": "FastCode: Create Safe Snapshot",
+        "icon": "$(history)"
+      },
+      {
+        "command": "fastcode.refreshSnapshots",
+        "title": "FastCode: Refresh Safe Snapshots",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "fastcode.diffSnapshot",
+        "title": "FastCode: Inspect Snapshot Diff",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "fastcode.restoreSnapshot",
+        "title": "FastCode: Restore Safe Snapshot",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "fastcode.deleteSnapshot",
+        "title": "FastCode: Delete Safe Snapshot",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "fastcode.quickSwitchProject",
+        "title": "FastCode: Quick Switch Project"
+      },
+      {
+        "command": "fastcode.aiInlineEdit",
+        "title": "FastCode AI: Edit Selection..."
+      },
+      {
+        "command": "fastcode.aiConfigure",
+        "title": "FastCode AI: Configure Local Endpoint / BYOK"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "fastcode.runActive",
+        "key": "ctrl+alt+r",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "fastcode.newScratchpad",
+        "key": "ctrl+alt+n"
+      },
+      {
+        "command": "fastcode.runProjectCommand",
+        "key": "ctrl+alt+b"
+      },
+      {
+        "command": "fastcode.quickSwitchProject",
+        "key": "ctrl+alt+p"
+      },
+      {
+        "command": "fastcode.createSnapshot",
+        "key": "ctrl+alt+s"
+      },
+      {
+        "command": "fastcode.aiInlineEdit",
+        "key": "ctrl+alt+i",
+        "when": "editorHasSelection"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "fastcode.refreshPorts",
+          "when": "view == fastcode.portRadar",
+          "group": "navigation"
+        },
+        {
+          "command": "fastcode.refreshCommands",
+          "when": "view == fastcode.commands",
+          "group": "navigation"
+        },
+        {
+          "command": "fastcode.createSnapshot",
+          "when": "view == fastcode.snapshots",
+          "group": "navigation@1"
+        },
+        {
+          "command": "fastcode.refreshSnapshots",
+          "when": "view == fastcode.snapshots",
+          "group": "navigation@2"
+        },
+        {
+          "command": "fastcode.newScratchpad",
+          "when": "view == fastcode.scratchpads",
+          "group": "navigation@1"
+        },
+        {
+          "command": "fastcode.runActive",
+          "when": "view == fastcode.scratchpads",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "fastcode.openPort",
+          "when": "view == fastcode.portRadar && viewItem == portItem",
+          "group": "inline@1"
+        },
+        {
+          "command": "fastcode.copyPortUrl",
+          "when": "view == fastcode.portRadar && viewItem == portItem",
+          "group": "inline@2"
+        },
+        {
+          "command": "fastcode.killPort",
+          "when": "view == fastcode.portRadar && viewItem == portItem",
+          "group": "inline@3"
+        },
+        {
+          "command": "fastcode.runCommandItem",
+          "when": "view == fastcode.commands && viewItem == commandItem",
+          "group": "inline@1"
+        },
+        {
+          "command": "fastcode.diffSnapshot",
+          "when": "view == fastcode.snapshots && viewItem == snapshotItem",
+          "group": "inline@1"
+        },
+        {
+          "command": "fastcode.restoreSnapshot",
+          "when": "view == fastcode.snapshots && viewItem == snapshotItem",
+          "group": "inline@2"
+        },
+        {
+          "command": "fastcode.deleteSnapshot",
+          "when": "view == fastcode.snapshots && viewItem == snapshotItem",
+          "group": "inline@3"
+        },
+        {
+          "command": "fastcode.deleteScratchpad",
+          "when": "view == fastcode.scratchpads && viewItem == scratchItem",
+          "group": "inline@1"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "fastcode.runActive",
+          "when": "resourceLangId =~ /^(rust|python|javascript|typescript|powershell|bat|go)$/",
+          "group": "navigation@1"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "fastcode.aiInlineEdit",
+          "when": "editorHasSelection",
+          "group": "1_modification@99"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "FastCode Toolkit",
+      "properties": {
+        "fastcode.hud.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show live Rust-native CPU/RAM and Dev Port Radar counters in the Status Bar."
+        },
+        "fastcode.hud.intervalMs": {
+          "type": "number",
+          "default": 2500,
+          "minimum": 1000,
+          "maximum": 30000,
+          "description": "Polling interval (ms) for FastCode live system metrics and port radar."
+        },
+        "fastcode.ai.provider": {
+          "type": "string",
+          "enum": ["auto", "ollama", "openai-compatible"],
+          "default": "auto",
+          "description": "Local AI backend mode. 'auto' probes Ollama (11434) then LM Studio (1234)."
+        },
+        "fastcode.ai.baseUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Custom Ollama or OpenAI-compatible base URL (e.g. http://127.0.0.1:11434 or https://api.openai.com/v1)."
+        },
+        "fastcode.ai.model": {
+          "type": "string",
+          "default": "",
+          "description": "Preferred model name (leave blank to auto-select the first available local model)."
+        },
+        "fastcode.ai.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "Optional API key for BYOK OpenAI-compatible endpoints (not required for Ollama or LM Studio)."
+        }
+      }
+    }
+  }
+}

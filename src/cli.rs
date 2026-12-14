@@ -22,6 +22,7 @@ pub struct LaunchOptions {
     pub targets: Vec<PathBuf>,
     pub new_window: bool,
     pub reuse_window: bool,
+    pub open_launcher: bool,
     pub engine_dir: Option<PathBuf>,
     pub user_data_dir: Option<PathBuf>,
     pub extensions_dir: Option<PathBuf>,
@@ -47,6 +48,7 @@ where
             "-v" | "--version" => is_version = true,
             "-n" | "--new-window" => opts.new_window = true,
             "-r" | "--reuse-window" => opts.reuse_window = true,
+            "--launcher" => opts.open_launcher = true,
             "--smoke-test" => is_smoke_test = true,
             "--engine-dir" => {
                 i += 1;
@@ -151,6 +153,7 @@ pub fn help_text() -> &'static str {
         "OPTIONS:\n",
         "  -n, --new-window                 Force opening a new FastCode window\n",
         "  -r, --reuse-window               Reuse the active window\n",
+        "  --launcher                       Open the Rust Quick Project Switcher overlay\n",
         "  --user-data-dir <dir>            Custom user settings/state directory\n",
         "  --extensions-dir <dir>           Custom extensions directory\n",
         "  --engine-dir <dir>               Explicit Code-OSS engine directory\n",
