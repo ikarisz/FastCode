@@ -409,6 +409,13 @@ def patch_workbench_files() -> None:
     for old_hex, new_hex in frame0_blue_to_rust:
         js_text = js_text.replace(old_hex, new_hex)
 
+    # Default local workspace trust to disabled (scope: APPLICATION) so local folders open
+    # immediately with Git, Debugger, Tasks, and JSON Canvas active (users can re-enable in Settings).
+    old_trust = '[XSt]:{type:"boolean",default:!0,'
+    new_trust = '[XSt]:{type:"boolean",default:!1,'
+    if old_trust in js_text:
+        js_text = js_text.replace(old_trust, new_trust, 1)
+
     wb_js.write_text(js_text, encoding="utf-8")
     print("[OK] Patched workbench.js default themes + Frame-0 color registry -> Rust Orange (zero blue flash)")
 
@@ -503,7 +510,16 @@ def install_powerpack_extension() -> None:
     reg_src = ROOT / "registry"
     if reg_src.exists():
         shutil.copytree(reg_src, dst / "registry")
-    print("[OK] Installed built-in fastcode-powerpack extension + offline registry snapshot")
+
+    # Ensure vscode.git-base runs in the same Node workspace extension host as vscode.git / vscode.github
+    # to eliminate "Cannot activate 'Git' because 'Git Base' is not loaded" errors on trust transitions.
+    git_base_pkg = ENGINE / "extensions" / "git-base" / "package.json"
+    if git_base_pkg.exists():
+        gb = json.loads(git_base_pkg.read_text("utf-8"))
+        gb["extensionKind"] = ["workspace"]
+        git_base_pkg.write_text(json.dumps(gb), encoding="utf-8")
+
+    print("[OK] Installed built-in fastcode-powerpack extension + offline registry snapshot + git-base host fix")
 
 
 def main() -> None:

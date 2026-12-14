@@ -51,6 +51,11 @@
     "views": {
       "fastcode-toolkit": [
         {
+          "id": "fastcode.quickActions",
+          "type": "webview",
+          "name": "Quick Launch (1-Click)"
+        },
+        {
           "id": "fastcode.portRadar",
           "name": "Dev Port Radar"
         },
@@ -236,6 +241,11 @@
       {
         "command": "fastcode.openObsidianVault",
         "title": "FastCode: Open Obsidian Vault"
+      },
+      {
+        "command": "fastcode.openControlMenu",
+        "title": "FastCode: Open 1-Click Tools Menu",
+        "icon": "$(zap)"
       }
     ],
     "keybindings": [
@@ -398,6 +408,11 @@
           "command": "fastcode.openKnowledgeGraph",
           "when": "resourceLangId == markdown",
           "group": "navigation@2"
+        },
+        {
+          "command": "fastcode.refreshJournalGit",
+          "when": "resourceLangId == markdown",
+          "group": "navigation@3"
         },
         {
           "command": "fastcode.openAsCanvas",

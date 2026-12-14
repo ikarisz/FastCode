@@ -51,10 +51,35 @@ if ($LASTEXITCODE -ge 8) {
     throw "robocopy failed syncing engine (exit code $LASTEXITCODE)"
 }
 
-# Invalidate stale built-in extension cache so newly bundled extensions activate immediately
+# Invalidate stale built-in extension cache & WebView2 HTTP static cache (preserves user settings/IndexedDB)
 $BuiltinCacheDir = Join-Path $env:LOCALAPPDATA "FastCode\data\user-data\CachedProfilesData"
 if (Test-Path $BuiltinCacheDir) {
     Get-ChildItem -Path $BuiltinCacheDir -Recurse -Filter "extensions.builtin*.cache" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+}
+foreach ($wvCache in @(
+    (Join-Path $env:LOCALAPPDATA "FastCode\data\webview2\EBWebView\Default\Cache"),
+    (Join-Path $env:LOCALAPPDATA "FastCode\data\webview2\EBWebView\Default\Code Cache")
+)) {
+    if (Test-Path $wvCache) {
+        Remove-Item -Recurse -Force $wvCache -ErrorAction SilentlyContinue
+    }
+}
+
+# Ensure security.workspace.trust.enabled default is seeded cleanly for local desktop workflows
+foreach ($settingsFile in @(
+    (Join-Path $env:LOCALAPPDATA "FastCode\data\user-data\User\settings.json"),
+    (Join-Path $env:LOCALAPPDATA "FastCode\data\server-data\data\Machine\settings.json"),
+    (Join-Path $env:LOCALAPPDATA "FastCode\data\server-data\data\User\settings.json")
+)) {
+    if (Test-Path $settingsFile) {
+        try {
+            $cfg = Get-Content $settingsFile -Raw | ConvertFrom-Json
+            if ($null -eq $cfg.PSObject.Properties["security.workspace.trust.enabled"]) {
+                $cfg | Add-Member -NotePropertyName "security.workspace.trust.enabled" -NotePropertyValue $false
+                $cfg | ConvertTo-Json -Depth 10 | Set-Content -Path $settingsFile -Encoding UTF8
+            }
+        } catch {}
+    }
 }
 
 # 3. Create CLI wrapper `bin\fastcode.cmd`

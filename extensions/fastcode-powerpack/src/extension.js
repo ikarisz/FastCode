@@ -11,6 +11,7 @@ const { registerKnowledgeGraph } = require('./knowledgeGraph');
 const { registerCanvasEditor } = require('./canvasEditor');
 const { registerCommunityRegistry } = require('./communityRegistry');
 const { registerDailyJournalAndVault } = require('./dailyJournal');
+const { registerQuickHub } = require('./quickHub');
 
 function registerQuickProjectSwitcher(context) {
   context.subscriptions.push(
@@ -58,6 +59,7 @@ function activate(context) {
   registerCanvasEditor(context);
   registerCommunityRegistry(context);
   registerDailyJournalAndVault(context);
+  registerQuickHub(context);
 }
 
 function deactivate() {}

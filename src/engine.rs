@@ -10,6 +10,9 @@ use serde_json::{Value, json};
 use crate::win32::{JobObject, crypto_random_hex};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+/// Stable loopback port so VS Code remembers recent folders, open tabs, and Workspace Trust
+/// across restarts (falls back to an OS ephemeral port if already in use).
+const PREFERRED_ENGINE_PORT: u16 = 45819;
 
 #[derive(Debug, Clone)]
 pub struct FastCodePaths {
@@ -137,6 +140,7 @@ pub fn ensure_default_settings(paths: &FastCodePaths) -> Result<(), String> {
         "workbench.preferredLightColorTheme": "FastCode Rust Light",
         "telemetry.telemetryLevel": "off",
         "update.mode": "none",
+        "security.workspace.trust.enabled": false,
         "window.menuBarVisibility": "classic",
         "workbench.startupEditor": "welcomePage"
     });
@@ -183,8 +187,9 @@ impl EngineHandle {
     ) -> Result<Self, String> {
         ensure_default_settings(paths)?;
 
-        let listener = TcpListener::bind("127.0.0.1:0")
-            .map_err(|e| format!("Failed to allocate ephemeral loopback port: {e}"))?;
+        let listener = TcpListener::bind(("127.0.0.1", PREFERRED_ENGINE_PORT))
+            .or_else(|_| TcpListener::bind("127.0.0.1:0"))
+            .map_err(|e| format!("Failed to allocate loopback port: {e}"))?;
         let port = listener
             .local_addr()
             .map_err(|e| format!("Failed reading bound port: {e}"))?
