@@ -1,0 +1,422 @@
+#![cfg_attr(not(test), windows_subsystem = "windows")]
+
+mod cli;
+mod engine;
+mod splash;
+mod win32;
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use serde_json::json;
+use tao::dpi::LogicalSize;
+use tao::event::{Event, WindowEvent};
+use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy, EventLoopWindowTarget};
+use tao::platform::windows::WindowExtWindows;
+use tao::window::{Icon, Window, WindowBuilder, WindowId};
+use wry::{NewWindowResponse, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows};
+
+use crate::cli::{Command, LaunchOptions, help_text, parse_args};
+use crate::engine::{EngineHandle, FastCodePaths, run_extension_cli};
+use crate::win32::{
+    IpcOpenRequest, PrimaryInstanceMutex, apply_fastcode_window_chrome, attach_parent_console,
+    open_external_url, show_error_dialog, spawn_ipc_listener, try_send_ipc_request,
+};
+
+#[derive(Debug)]
+enum UserEvent {
+    EngineReady(Result<Arc<EngineHandle>, String>),
+    OpenUrlInNewWindow(String),
+    IpcOpen(IpcOpenRequest),
+    UpdateWindowTitle(WindowId, String),
+}
+
+struct FastCodeWindow {
+    window: Window,
+    webview: WebView,
+}
+
+fn load_embedded_icon() -> Option<Icon> {
+    let rgba = include_bytes!("../assets/fastcode-32.rgba").to_vec();
+    Icon::from_rgba(rgba, 32, 32).ok()
+}
+
+fn create_window_with_webview(
+    target: &EventLoopWindowTarget<UserEvent>,
+    web_context: &mut WebContext,
+    proxy: EventLoopProxy<UserEvent>,
+    initial_url: Option<&str>,
+    allowed_origin: Option<String>,
+) -> Result<(WindowId, FastCodeWindow), String> {
+    let mut wb = WindowBuilder::new()
+        .with_title("FastCode")
+        .with_inner_size(LogicalSize::new(1400.0, 900.0))
+        .with_min_inner_size(LogicalSize::new(640.0, 420.0));
+
+    if let Some(icon) = load_embedded_icon() {
+        wb = wb.with_window_icon(Some(icon));
+    }
+
+    let window = wb
+        .build(target)
+        .map_err(|e| format!("Failed creating native window: {e}"))?;
+
+    apply_fastcode_window_chrome(window.hwnd());
+    let win_id = window.id();
+
+    let title_proxy = proxy.clone();
+    let new_win_proxy = proxy.clone();
+    let nav_origin = allowed_origin.clone();
+    let pop_origin = allowed_origin;
+
+    let mut builder = WebViewBuilder::new_with_web_context(web_context)
+        .with_background_color((18, 19, 20, 255))
+        .with_browser_accelerator_keys(false)
+        .with_devtools(true)
+        .with_document_title_changed_handler(move |title| {
+            let clean = if title.trim().is_empty() {
+                "FastCode".to_string()
+            } else {
+                title
+            };
+            let _ = title_proxy.send_event(UserEvent::UpdateWindowTitle(win_id, clean));
+        })
+        .with_new_window_req_handler(move |url, _features| {
+            let is_local = url.starts_with("http://127.0.0.1:")
+                || url.starts_with("http://localhost:")
+                || pop_origin
+                    .as_deref()
+                    .is_some_and(|origin| url.starts_with(origin));
+            if is_local {
+                let _ = new_win_proxy.send_event(UserEvent::OpenUrlInNewWindow(url));
+            } else {
+                open_external_url(&url);
+            }
+            NewWindowResponse::Deny
+        })
+        .with_navigation_handler(move |url| {
+            if url.starts_with("about:")
+                || url.starts_with("data:")
+                || url.starts_with("blob:")
+                || url.starts_with("http://127.0.0.1:")
+                || url.starts_with("http://localhost:")
+            {
+                return true;
+            }
+            if let Some(origin) = nav_origin.as_deref() {
+                if url.starts_with(origin) {
+                    return true;
+                }
+            }
+            open_external_url(&url);
+            false
+        });
+
+    builder = match initial_url {
+        Some(url) => builder.with_url(url),
+        None => builder.with_html(splash::splash_html()),
+    };
+
+    let webview = builder
+        .build(&window)
+        .map_err(|e| format!("Failed initializing WebView2: {e}"))?;
+
+    Ok((win_id, FastCodeWindow { window, webview }))
+}
+
+fn run_smoke_test(engine_dir: Option<PathBuf>, user_data_dir: Option<PathBuf>) -> i32 {
+    let start = std::time::Instant::now();
+    let paths = match FastCodePaths::resolve(engine_dir.as_deref(), user_data_dir.as_deref(), None)
+    {
+        Ok(p) => p,
+        Err(err) => {
+            eprintln!("SMOKE_FAIL: {err}");
+            return 1;
+        }
+    };
+
+    let engine = match EngineHandle::start(&paths) {
+        Ok(e) => e,
+        Err(err) => {
+            eprintln!("SMOKE_FAIL: {err}");
+            return 1;
+        }
+    };
+    let boot_ms = start.elapsed().as_millis();
+
+    let html = match engine.fetch_root_html() {
+        Ok(h) => h,
+        Err(err) => {
+            eprintln!("SMOKE_FAIL: fetch_root_html failed: {err}");
+            return 1;
+        }
+    };
+
+    let has_fastcode_title = html.contains("<title>FastCode</title>");
+    let has_workbench_cfg = html.contains("vscode-workbench-web-configuration");
+    let has_open_vsx = html.contains("open-vsx.org");
+    let has_dark_bg = html.contains("#121314");
+
+    let report = json!({
+        "status": if has_fastcode_title && has_workbench_cfg && has_open_vsx { "PASS" } else { "FAIL" },
+        "fastcode_version": env!("CARGO_PKG_VERSION"),
+        "engine_version": paths.engine_version(),
+        "engine_pid": engine.pid(),
+        "port": engine.port,
+        "boot_ms": boot_ms,
+        "checks": {
+            "fastcode_title": has_fastcode_title,
+            "workbench_config": has_workbench_cfg,
+            "open_vsx_gallery": has_open_vsx,
+            "dark_boot_bg": has_dark_bg
+        }
+    });
+    println!("{}", serde_json::to_string_pretty(&report).unwrap());
+
+    drop(engine);
+    if has_fastcode_title && has_workbench_cfg && has_open_vsx {
+        0
+    } else {
+        1
+    }
+}
+
+fn run_gui(opts: LaunchOptions) -> Result<(), String> {
+    let paths = FastCodePaths::resolve(
+        opts.engine_dir.as_deref(),
+        opts.user_data_dir.as_deref(),
+        opts.extensions_dir.as_deref(),
+    )?;
+
+    // Single-instance reuse: if primary FastCode is running, forward targets via Named Pipe and exit immediately.
+    let primary_guard = PrimaryInstanceMutex::try_acquire();
+    if primary_guard.is_none() {
+        let req = IpcOpenRequest {
+            targets: opts.targets.clone(),
+            new_window: opts.new_window || !opts.reuse_window,
+        };
+        if try_send_ipc_request(&req) {
+            return Ok(());
+        }
+        // Primary mutex existed briefly during shutdown; continue launching fresh instance.
+    }
+
+    let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+    let proxy = event_loop.create_proxy();
+
+    if primary_guard.is_some() {
+        let ipc_proxy = proxy.clone();
+        spawn_ipc_listener(move |req| {
+            let _ = ipc_proxy.send_event(UserEvent::IpcOpen(req));
+        });
+    }
+
+    let mut web_context = WebContext::new(Some(paths.webview2_data_dir.clone()));
+
+    // Paint the native dark window + Rust-orange splash immediately before engine startup finishes.
+    let (first_id, first_win) = create_window_with_webview(
+        &event_loop,
+        &mut web_context,
+        proxy.clone(),
+        None,
+        None,
+    )?;
+
+    let mut windows: HashMap<WindowId, FastCodeWindow> = HashMap::new();
+    windows.insert(first_id, first_win);
+
+    // Boot local MIT Code-OSS engine in background thread.
+    let bg_paths = paths.clone();
+    let bg_proxy = proxy.clone();
+    std::thread::spawn(move || {
+        let res = EngineHandle::start(&bg_paths).map(Arc::new);
+        let _ = bg_proxy.send_event(UserEvent::EngineReady(res));
+    });
+
+    let initial_targets = opts.targets;
+    let mut engine_state: Option<Arc<EngineHandle>> = None;
+    let mut queued_ipc: Vec<IpcOpenRequest> = Vec::new();
+    let _keep_mutex = primary_guard;
+
+    event_loop.run(move |event, target, control_flow| {
+        *control_flow = ControlFlow::Wait;
+
+        match event {
+            Event::UserEvent(UserEvent::EngineReady(Ok(engine))) => {
+                let origin = engine.base_origin();
+                let first_target = initial_targets.first().map(|p| p.as_path());
+                let url = engine.build_url(first_target);
+
+                if let Some(fw) = windows.get(&first_id) {
+                    let _ = fw.webview.load_url(&url);
+                }
+
+                // Open any additional CLI paths in sibling windows sharing the same engine.
+                for extra_path in initial_targets.iter().skip(1) {
+                    let extra_url = engine.build_url(Some(extra_path.as_path()));
+                    if let Ok((id, win)) = create_window_with_webview(
+                        target,
+                        &mut web_context,
+                        proxy.clone(),
+                        Some(&extra_url),
+                        Some(origin.clone()),
+                    ) {
+                        windows.insert(id, win);
+                    }
+                }
+
+                // Drain any IPC open requests that arrived while booting.
+                for req in queued_ipc.drain(..) {
+                    let targets_to_open: Vec<Option<&std::path::Path>> = if req.targets.is_empty() {
+                        vec![None]
+                    } else {
+                        req.targets.iter().map(|p| Some(p.as_path())).collect()
+                    };
+                    for t in targets_to_open {
+                        let req_url = engine.build_url(t);
+                        if let Ok((id, win)) = create_window_with_webview(
+                            target,
+                            &mut web_context,
+                            proxy.clone(),
+                            Some(&req_url),
+                            Some(origin.clone()),
+                        ) {
+                            windows.insert(id, win);
+                        }
+                    }
+                }
+
+                engine_state = Some(engine);
+            }
+            Event::UserEvent(UserEvent::EngineReady(Err(err))) => {
+                show_error_dialog("FastCode — Engine Startup Failed", &err);
+                *control_flow = ControlFlow::Exit;
+            }
+            Event::UserEvent(UserEvent::OpenUrlInNewWindow(url)) => {
+                let origin = engine_state.as_ref().map(|e| e.base_origin());
+                if let Ok((id, win)) = create_window_with_webview(
+                    target,
+                    &mut web_context,
+                    proxy.clone(),
+                    Some(&url),
+                    origin,
+                ) {
+                    windows.insert(id, win);
+                }
+            }
+            Event::UserEvent(UserEvent::IpcOpen(req)) => {
+                if let Some(engine) = engine_state.as_ref() {
+                    let origin = engine.base_origin();
+                    if req.targets.is_empty() && !req.new_window {
+                        if let Some(win) = windows.values().next() {
+                            win.window.set_focus();
+                        }
+                    } else {
+                        let items: Vec<Option<&std::path::Path>> = if req.targets.is_empty() {
+                            vec![None]
+                        } else {
+                            req.targets.iter().map(|p| Some(p.as_path())).collect()
+                        };
+                        for item in items {
+                            let url = engine.build_url(item);
+                            if let Ok((id, win)) = create_window_with_webview(
+                                target,
+                                &mut web_context,
+                                proxy.clone(),
+                                Some(&url),
+                                Some(origin.clone()),
+                            ) {
+                                windows.insert(id, win);
+                            }
+                        }
+                    }
+                } else {
+                    queued_ipc.push(req);
+                }
+            }
+            Event::UserEvent(UserEvent::UpdateWindowTitle(win_id, title)) => {
+                if let Some(fw) = windows.get(&win_id) {
+                    fw.window.set_title(&title);
+                }
+            }
+            Event::WindowEvent {
+                window_id,
+                event: WindowEvent::CloseRequested,
+                ..
+            } => {
+                windows.remove(&window_id);
+                if windows.is_empty() {
+                    // Dropping engine_state terminates the JobObject + Code-OSS backend cleanly.
+                    engine_state.take();
+                    *control_flow = ControlFlow::Exit;
+                }
+            }
+            _ => {}
+        }
+    });
+}
+
+fn main() {
+    let raw_args: Vec<String> = std::env::args().skip(1).collect();
+    let parsed = match parse_args(raw_args) {
+        Ok(cmd) => cmd,
+        Err(err) => {
+            attach_parent_console();
+            eprintln!("error: {err}");
+            std::process::exit(2);
+        }
+    };
+
+    match parsed {
+        Command::Help => {
+            attach_parent_console();
+            println!("{}", help_text());
+        }
+        Command::Version(engine_dir) => {
+            attach_parent_console();
+            let engine_ver = FastCodePaths::resolve(engine_dir.as_deref(), None, None)
+                .map(|p| p.engine_version())
+                .unwrap_or_else(|_| "not-found".to_string());
+            println!(
+                "FastCode {} (Rust native WebView2 shell)\nCode-OSS Engine: {} (MIT Open Source)\nArchitecture: x86_64-pc-windows-msvc",
+                env!("CARGO_PKG_VERSION"),
+                engine_ver
+            );
+        }
+        Command::ExtensionCli(ext_args, engine_dir, user_data_dir, extensions_dir) => {
+            attach_parent_console();
+            match FastCodePaths::resolve(
+                engine_dir.as_deref(),
+                user_data_dir.as_deref(),
+                extensions_dir.as_deref(),
+            ) {
+                Ok(paths) => match run_extension_cli(&paths, &ext_args) {
+                    Ok(code) => std::process::exit(code),
+                    Err(err) => {
+                        eprintln!("error: {err}");
+                        std::process::exit(1);
+                    }
+                },
+                Err(err) => {
+                    eprintln!("error: {err}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Command::SmokeTest {
+            engine_dir,
+            user_data_dir,
+        } => {
+            attach_parent_console();
+            let code = run_smoke_test(engine_dir, user_data_dir);
+            std::process::exit(code);
+        }
+        Command::LaunchGui(opts) => {
+            if let Err(err) = run_gui(opts) {
+                show_error_dialog("FastCode — Startup Error", &err);
+                std::process::exit(1);
+            }
+        }
+    }
+}

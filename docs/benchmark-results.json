@@ -1,0 +1,225 @@
+﻿{
+    "timestamp":  "2026-12-14T17:34:58+07:00",
+    "system":  {
+                   "cpu":  "AMD Ryzen 5 5600G with Radeon Graphics",
+                   "cores":  "6C/12T",
+                   "ram_gb":  7.8,
+                   "os":  "Microsoft Windows 11 Pro (Build 26300)"
+               },
+    "fastcode":  {
+                     "exe_bytes":  876032,
+                     "exe_mb":  0.84,
+                     "install_dir_mb":  289.5,
+                     "cli_version":  {
+                                         "median_ms":  18.3,
+                                         "runs_ms":  [
+                                                         33.9,
+                                                         17.6,
+                                                         16.6,
+                                                         18.3,
+                                                         18.3
+                                                     ],
+                                         "avg_ms":  20.9
+                                     },
+                     "engine_boot_ms":  {
+                                            "runs":  [
+                                                         359,
+                                                         335,
+                                                         321
+                                                     ],
+                                            "median_ms":  335
+                                        },
+                     "gui":  {
+                                 "orphans_after_kill":  0,
+                                 "settled_memory":  {
+                                                        "total_ws_mb":  999,
+                                                        "processes":  [
+                                                                          {
+                                                                              "private_mb":  6.5,
+                                                                              "pid":  8044,
+                                                                              "name":  "fastcode.exe",
+                                                                              "ws_mb":  34.3
+                                                                          },
+                                                                          {
+                                                                              "private_mb":  41.3,
+                                                                              "pid":  3896,
+                                                                              "name":  "msedgewebview2.exe",
+                                                                              "ws_mb":  136.5
+                                                                          },
+                                                                          {
+                                                                              "private_mb":  193.1,
+                                                                              "pid":  24348,
+                                                                              "name":  "node.exe",
+                                                                              "ws_mb":  186.3
+                                                                          },
+                                                                          {
+                                                                              "private_mb":  2.7,
+                                                                              "pid":  11492,
+                                                                              "name":  "msedgewebview2.exe",
+                                                                              "ws_mb":  10
+                                                                          },
+                                                                          {
+                                                                              "private_mb":  87.9,
+                                                                              "pid":  21144,
+                                                                              "name":  "msedgewebview2.exe",
+                                                                              "ws_mb":  67.2
+                                                                          },
+                                                                          {
+                                                                              "private_mb":  14.7,
+                                                                              "pid":  25388,
+                                                                              "name":  "msedgewebview2.exe",
+                                                                              "ws_mb":  47
+                                                                          },
+                                                                          {
+                                                                              "private_mb":  7.8,
+                                                                              "pid":  13508,
+                                                                              "name":  "msedgewebview2.exe",
+                                                                              "ws_mb":  20.8
+                                                                          },
+                                                                          {
+                                                                              "private_mb":  275.2,
+                                                                              "pid":  23096,
+                                                                              "name":  "msedgewebview2.exe",
+                                                                              "ws_mb":  325.4
+                                                                          },
+                                                                          {
+                                                                              "private_mb":  1.2,
+                                                                              "pid":  3836,
+                                                                              "name":  "conhost.exe",
+                                                                              "ws_mb":  7.7
+                                                                          },
+                                                                          {
+                                                                              "private_mb":  123.8,
+                                                                              "pid":  9192,
+                                                                              "name":  "node.exe",
+                                                                              "ws_mb":  110.3
+                                                                          },
+                                                                          {
+                                                                              "private_mb":  68.3,
+                                                                              "pid":  24536,
+                                                                              "name":  "node.exe",
+                                                                              "ws_mb":  53.3
+                                                                          }
+                                                                      ],
+                                                        "process_count":  11,
+                                                        "total_priv_mb":  822.3
+                                                    },
+                                 "window_visible_ms":  {
+                                                           "median_ms":  59.7,
+                                                           "runs_ms":  [
+                                                                           124.8,
+                                                                           57.4,
+                                                                           59.7
+                                                                       ],
+                                                           "avg_ms":  80.7
+                                                       }
+                             }
+                 },
+    "vscode":  {
+                   "exe_bytes":  236933952,
+                   "exe_mb":  225.96,
+                   "install_dir_mb":  1223.7,
+                   "cli_version":  {
+                                       "median_ms":  112.9,
+                                       "runs_ms":  [
+                                                       410.6,
+                                                       115.6,
+                                                       112.9,
+                                                       107.8,
+                                                       108.7
+                                                   ],
+                                       "avg_ms":  171.1
+                                   },
+                   "gui":  {
+                               "orphans_after_kill":  2,
+                               "settled_memory":  {
+                                                      "total_ws_mb":  1741.5,
+                                                      "processes":  [
+                                                                        {
+                                                                            "private_mb":  122.2,
+                                                                            "pid":  23248,
+                                                                            "name":  "Code.exe",
+                                                                            "ws_mb":  174.8
+                                                                        },
+                                                                        {
+                                                                            "private_mb":  9.4,
+                                                                            "pid":  20536,
+                                                                            "name":  "Code.exe",
+                                                                            "ws_mb":  22.5
+                                                                        },
+                                                                        {
+                                                                            "private_mb":  224,
+                                                                            "pid":  6888,
+                                                                            "name":  "Code.exe",
+                                                                            "ws_mb":  131.4
+                                                                        },
+                                                                        {
+                                                                            "private_mb":  13.4,
+                                                                            "pid":  5508,
+                                                                            "name":  "Code.exe",
+                                                                            "ws_mb":  36.8
+                                                                        },
+                                                                        {
+                                                                            "private_mb":  491.2,
+                                                                            "pid":  10084,
+                                                                            "name":  "Code.exe",
+                                                                            "ws_mb":  530
+                                                                        },
+                                                                        {
+                                                                            "private_mb":  226,
+                                                                            "pid":  7456,
+                                                                            "name":  "Code.exe",
+                                                                            "ws_mb":  199.7
+                                                                        },
+                                                                        {
+                                                                            "private_mb":  253.8,
+                                                                            "pid":  6644,
+                                                                            "name":  "Code.exe",
+                                                                            "ws_mb":  215.7
+                                                                        },
+                                                                        {
+                                                                            "private_mb":  76.3,
+                                                                            "pid":  10488,
+                                                                            "name":  "Code.exe",
+                                                                            "ws_mb":  80.2
+                                                                        },
+                                                                        {
+                                                                            "private_mb":  161.7,
+                                                                            "pid":  12576,
+                                                                            "name":  "Code.exe",
+                                                                            "ws_mb":  169.5
+                                                                        },
+                                                                        {
+                                                                            "private_mb":  115.7,
+                                                                            "pid":  23896,
+                                                                            "name":  "copilot-runtime.exe",
+                                                                            "ws_mb":  57.9
+                                                                        },
+                                                                        {
+                                                                            "private_mb":  70,
+                                                                            "pid":  12768,
+                                                                            "name":  "Code.exe",
+                                                                            "ws_mb":  115.2
+                                                                        },
+                                                                        {
+                                                                            "private_mb":  1.2,
+                                                                            "pid":  21944,
+                                                                            "name":  "conhost.exe",
+                                                                            "ws_mb":  7.7
+                                                                        }
+                                                                    ],
+                                                      "process_count":  12,
+                                                      "total_priv_mb":  1764.7
+                                                  },
+                               "window_visible_ms":  {
+                                                         "median_ms":  420,
+                                                         "runs_ms":  [
+                                                                         718.3,
+                                                                         420,
+                                                                         406.8
+                                                                     ],
+                                                         "avg_ms":  515.1
+                                                     }
+                           }
+               }
+}
